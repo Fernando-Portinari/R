@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>R</title>
+<style>
+  :root{--bg:#181818;--card:#222;--accent:#ff9800;--muted:#ddd}
+  *{box-sizing:border-box;font-family:Inter,Segoe UI,Arial,sans-serif}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--muted);display:flex;align-items:center;justify-content:center}
+  .card{width:100%;max-width:520px;background:var(--card);padding:18px;border-radius:12px;box-shadow:0 6px 30px #0008;text-align:center}
+  .title{font-weight:600;margin:6px 0 14px;font-size:1.06rem;color:#fff;min-height:1.6em}
+  .hint{color:var(--accent);margin:8px 0 14px;font-weight:600}
+  .small{font-size:.92rem;color:#ffd}
+  .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .btn{background:var(--accent);border:none;color:#111;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+  .ghost{background:transparent;border:1px solid #444;color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer}
+  .input{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;margin-top:8px}
+  .enigma{width:260px;height:260px;margin:0 auto;position:relative}
+  .sym{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#292929;color:#ffd89a;border:2px solid rgba(255,152,0,0.12);display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:all .12s}
+  .sym.active{background:#ffea90;color:#111;transform:scale(1.08);box-shadow:0 6px 18px rgba(0,0,0,.6)}
+  .enigma .sym:nth-child(1){transform:rotate(-90deg) translate(0,-110px) rotate(90deg)}
+  .enigma .sym:nth-child(2){transform:rotate(-18deg) translate(0,-110px) rotate(18deg)}
+  .enigma .sym:nth-child(3){transform:rotate(54deg) translate(0,-110px) rotate(-54deg)}
+  .enigma .sym:nth-child(4){transform:rotate(126deg) translate(0,-110px) rotate(-126deg)}
+  .enigma .sym:nth-child(5){transform:rotate(198deg) translate(0,-110px) rotate(-198deg)}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);align-items:center;justify-content:center}
+  .modal{background:var(--card);padding:14px;border-radius:12px;max-width:420px}
+  .media-link{display:block;background:#272727;color:var(--accent);padding:8px;border-radius:8px;margin:6px 0;text-decoration:none;font-weight:700}
+  .badge{display:inline-block;background:#e33;color:#fff;border-radius:8px;padding:2px 8px;margin-left:10px;font-weight:800}
+  .back{background:#444;color:#fff;border-radius:8px;padding:8px 12px;border:none;cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="card" id="card">
+    <div class="title" id="title">Selecione a Matéria</div>
+
+    <!-- ENIGMA (first thing) -->
+    <div id="enigmaArea">
+      <div class="title" id="enigmaTitle">Selecione a Matéria</div>
+      <div class="enigma" id="enigma"></div>
+      <div class="hint small" id="enigmaHint">Clique para alternar símbolo e adjacentes; selecione apenas a ⭐ para avançar.</div>
+    </div>
+
+    <!-- PASSWORD / FORMS area -->
+    <div id="formArea" style="display:none">
+      <div class="title" id="formTitle"></div>
+      <div style="max-width:360px;margin:0 auto">
+        <input id="textInput" class="input" autocomplete="off" />
+        <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+          <button class="btn" id="submitBtn">Enviar</button>
+          <button class="ghost" id="backBtn" style="display:none">Voltar</button>
+        </div>
+      </div>
+      <div id="msg" class="hint" style="display:none"></div>
+    </div>
+
+    <!-- CATEGORY selection A/D/M/S -->
+    <div id="selectArea" style="display:none">
+      <div class="title">Seleciona sua categoria.</div>
+      <div class="row">
+        <button class="btn" id="selA">A</button>
+        <button class="btn" id="selD">D</button>
+        <button class="btn" id="selM">M</button>
+        <button class="btn" id="selS">S</button>
+      </div>
+    </div>
+
+    <!-- CONTENT / MESSAGES area -->
+    <div id="contentArea" style="display:none">
+      <div class="title" id="contentTitle"></div>
+      <div id="contentText" class="small" style="margin:6px 0"></div>
+      <div id="contentControls" class="row" style="margin-top:10px"></div>
+      <div style="margin-top:8px"><button class="back" id="returnSelection" style="display:none">Voltar</button></div>
+    </div>
+
+    <!-- final area after S flow -->
+    <div id="finalArea" style="display:none">
+      <div class="title" id="finalTitle">DEMETRIUS</div>
+      <div class="small" style="margin-top:8px" id="finalText">Demetrius não é mais um único indivíduo. O Instituto Lótus reconhece-o como um agregado fragmentário de consciências, um princípio de rebeldia ontológica que atravessa corpos, nomes e funções. Cada fragmento manifesta-se como uma personalidade independente, porém conectada a uma mesma matriz.</div>
+      <div style="margin-top:12px">
+        <a id="finalLink" class="media-link" target="_blank">Livro da Vida</a>
+      </div>
+    </div>
+
+    <!-- modal -->
+    <div id="modalBg" class="modal-bg">
+      <div class="modal" id="modal">
+        <div class="title" style="margin-bottom:8px">Mídias</div>
+        <div id="mediaList"></div>
+        <div style="margin-top:8px"><button class="ghost" id="closeModal">Fechar</button></div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <button id="midiabtn" class="btn" style="display:none">Mídias <span id="newBadge" style="display:none" class="badge">!</span></button>
+    </div>
+  </div>
+
+<script>
+/* compact code implementing the requested flow with the last adjustments */
+/* util */
+const $ = id=>document.getElementById(id);
+const norm = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+
+/* state */
+let links = []; // {key,label,url}
+let newMedia = false;
+let current = 'enigma'; // enigma | pw1 | pw2 | category | A_flow | D_flow | M_flow | S_flow | final
+let allowedNames = [
+  'Raul Celeste Barreira',
+  'Verona Castillo',
+  'Leon Fênix',
+  'Delta',
+  'Mina Helin'
+].map(n=>norm(n));
+
+/* elements */
+const enigmaArea = $('enigmaArea'), enigma = $('enigma'), enigmaHint = $('enigmaHint');
+const formArea = $('formArea'), formTitle = $('formTitle'), textInput = $('textInput'), submitBtn = $('submitBtn'), backBtn = $('backBtn'), msg = $('msg');
+const selectArea = $('selectArea');
+const contentArea = $('contentArea'), contentTitle = $('contentTitle'), contentText = $('contentText'), contentControls = $('contentControls'), returnSelection = $('returnSelection');
+const finalArea = $('finalArea'), finalLink = $('finalLink'), finalTitle = $('finalTitle'), finalText = $('finalText');
+const midiabtn = $('midiabtn'), newBadge = $('newBadge');
+const modalBg = $('modalBg'), mediaList = $('mediaList'), closeModal = $('closeModal');
+
+/* initial render: first thing is enigma */
+init();
+renderEnigma();
+
+/* enigma logic: 5 symbols (❌, ➕, ⭐, ☀️, 🌙), toggle self and neighbors; win when only star (index 2) is selected */
+function renderEnigma(){
+  enigma.innerHTML = '';
+  const syms = ['❌','➕','⭐','☀️','🌙'];
+  const selected = [false, false, false, false, false];
+  syms.forEach((s,i)=>{
+    const b = document.createElement('button'); b.className='sym'; b.innerText=s; b.dataset.i=i;
+    b.onclick = ()=>{
+      toggle(i,selected); updateUI();
+      if(winCondition(selected)){
+        enigmaArea.style.display='none';
+        showPw1();
+      }
+    };
+    enigma.appendChild(b);
+  });
+  function toggle(i,arr){
+    const n=arr.length; [i,(i-1+n)%n,(i+1)%n].forEach(j=>arr[j]=!arr[j]);
+  }
+  function updateUI(){
+    Array.from(enigma.children).forEach((el,idx)=>el.classList.toggle('active', selected[idx]));
+  }
+  function winCondition(arr){ // only index 2 true
+    for(let i=0;i<5;i++){ if(i===2){ if(!arr[i]) return false } else { if(arr[i]) return false } }
+    return true;
+  }
+}
+
+/* PW1: "Seja bem-vindo novamente, indique a qual campanha você pertence." accept Pleroma or Purgatório */
+function showPw1(){
+  current='pw1';
+  formArea.style.display='block';
+  formTitle.textContent="Seja bem-vindo novamente, indique a qual campanha você pertence.";
+  textInput.value=''; textInput.type='text'; textInput.focus();
+  backBtn.style.display='none';
+  msg.style.display='none';
+  submitBtn.onclick = ()=> {
+    const v = norm(textInput.value);
+    if(v === 'pleroma' || v === 'purgatorio'){
+      formArea.style.display='none';
+      showPw2();
+    } else {
+      textInput.value=''; textInput.focus();
+    }
+  };
+}
+
+/* PW2: name list allowed */
+function showPw2(){
+  current='pw2';
+  formArea.style.display='block';
+  formTitle.textContent="Apenas pessoas autorizadas poderão ter acesso ao conteúdo a seguir, ensira seu nome";
+  textInput.value=''; textInput.type='text'; textInput.focus();
+  backBtn.style.display='none';
+  msg.style.display='none';
+  submitBtn.onclick = ()=> {
+    const v = norm(textInput.value);
+    if(allowedNames.includes(v)){
+      formArea.style.display='none';
+      showCategory();
+    } else {
+      textInput.value=''; textInput.focus();
+    }
+  };
+}
+
+/* Category selection A D M S */
+function showCategory(){
+  current='category';
+  selectArea.style.display='block';
+  $('title').textContent=''; // clear main title after initial moment
+  $('enigmaHint').style.display='none';
+  $('selA').onclick = ()=> { selectArea.style.display='none'; startA(); };
+  $('selD').onclick = ()=> { selectArea.style.display='none'; startD(); };
+  $('selM').onclick = ()=> { selectArea.style.display='none'; startM(); };
+  $('selS').onclick = ()=> { selectArea.style.display='none'; startS(); };
+}
+
+/* A flow */
+function startA(){
+  current='A_flow';
+  contentArea.style.display='block';
+  contentTitle.textContent='A — teste';
+  contentText.textContent='Apenas para testar seus conhecimentos, em que ano o Delta atual se tornou prefeito do Cinturão de Lírios';
+  contentControls.innerHTML='';
+  const inpt = document.createElement('input'); inpt.className='input'; inpt.id='Ainput';
+  contentControls.appendChild(inpt);
+  const send = document.createElement('button'); send.className='btn'; send.innerText='Enviar'; send.onclick = ()=>{
+    if(norm(inpt.value)==='2018'){
+      addMedia('A1','https://imgur.com/a/H0j1xLj'); // unlock A1
+      contentTitle.textContent='Senha';
+      contentText.textContent='';
+      contentControls.innerHTML='';
+      const in2=document.createElement('input'); in2.className='input'; in2.id='Ainput2';
+      contentControls.appendChild(in2);
+      const s2=document.createElement('button'); s2.className='btn'; s2.innerText='Enviar';
+      s2.onclick=()=>{
+        if(norm(in2.value)==='lirios'){
+          addMedia('A2','https://imgur.com/a/I7rLTj1');
+          contentTitle.textContent='Pergunta';
+          contentText.textContent='Descansar no divino [...], como se ela tivesse herdado o Logos vivente.';
+          contentControls.innerHTML='';
+          const in3=document.createElement('input'); in3.className='input'; in3.id='Ainput3';
+          contentControls.appendChild(in3);
+          const s3=document.createElement('button'); s3.className='btn'; s3.innerText='Enviar';
+          s3.onclick=()=>{
+            if(norm(in3.value)==='autogenes'){
+              addMedia('A3','https://drive.google.com/file/d/1cyjG6Qxb7YwQ2qxYG-OlbTnFkxu2fsxK/view?usp=sharing');
+              returnToSelection();
+            } else in3.value='';
+          };
+          contentControls.appendChild(s3);
+          contentControls.appendChild(backButton());
+        } else in2.value='';
+      };
+      contentControls.appendChild(s2);
+      contentControls.appendChild(backButton());
+    } else inpt.value='';
+  };
+  contentControls.appendChild(send);
+  contentControls.appendChild(backButton());
+  returnSelection.style.display='none';
+}
+
+/* D flow */
+function startD(){
+  current='D_flow';
+  contentArea.style.display='block';
+  contentTitle.textContent='D — enigma';
+  contentText.textContent='Todos são iguais.';
+  contentControls.innerHTML='';
+  const wrap=document.createElement('div'); wrap.style.width='260px'; wrap.style.height='260px'; wrap.style.margin='0 auto'; wrap.style.position='relative';
+  const selected=[false,false,false,false,false];
+  const syms=['⭐','⭐','⭐','⭐','⭐'];
+  syms.forEach((s,i)=>{
+    const b=document.createElement('button'); b.className='sym'; b.innerText=s; b.style.position='absolute';
+    b.style.left='50%'; b.style.top='50%';
+    b.dataset.i=i;
+    b.style.transform = ['rotate(-90deg) translate(0,-110px) rotate(90deg)','rotate(-18deg) translate(0,-110px) rotate(18deg)','rotate(54deg) translate(0,-110px) rotate(-54deg)','rotate(126deg) translate(0,-110px) rotate(-126deg)','rotate(198deg) translate(0,-110px) rotate(-198deg)'][i];
+    b.onclick = ()=>{
+      toggleAround(i,selected); update();
+      if(selected.every(x=>x)) {
+        addMedia('D1','https://imgur.com/a/bfvVXAW');
+        showDNext();
+      }
+    };
+    wrap.appendChild(b);
+  });
+  contentControls.appendChild(wrap);
+  contentControls.appendChild(backButton());
+  function update(){ Array.from(wrap.children).forEach((el,idx)=>el.classList.toggle('active',selected[idx]));}
+  function toggleAround(i,arr){ const n=arr.length; [i,(i-1+n)%n,(i+1)%n].forEach(j=>arr[j]=!arr[j]); }
+}
+function showDNext(){
+  contentTitle.textContent='00110110';
+  contentText.textContent='';
+  contentControls.innerHTML='';
+  const inpt=document.createElement('input'); inpt.className='input';
+  contentControls.appendChild(inpt);
+  const send=document.createElement('button'); send.className='btn'; send.innerText='Enviar';
+  send.onclick=()=>{
+    if(norm(inpt.value)==='dissociacao'){
+      contentTitle.textContent='';
+      contentText.textContent='Eles mentiram para você. Matéria é substituição. Como você se sente?';
+      contentControls.innerHTML='';
+      const vazio=document.createElement('button'); vazio.className='btn'; vazio.innerText='Vazio';
+      vazio.onclick=()=>{
+        addMedia('D2','https://imgur.com/a/KK670WC');
+        returnToSelection();
+      };
+      contentControls.appendChild(vazio);
+      contentControls.appendChild(backButton());
+    } else inpt.value='';
+  };
+  contentControls.appendChild(send);
+  contentControls.appendChild(backButton());
+}
+
+/* M flow */
+function startM(){
+  current='M_flow';
+  contentArea.style.display='block';
+  contentTitle.textContent='M — pergunta';
+  contentText.textContent='O mesmo erro de sempre. Pensamento não se traduz.';
+  contentControls.innerHTML='';
+  const inpt=document.createElement('input'); inpt.className='input';
+  contentControls.appendChild(inpt);
+  const send=document.createElement('button'); send.className='btn'; send.innerText='Enviar';
+  send.onclick=()=>{
+    if(norm(inpt.value)==='epinoia'){
+      addMedia('M1','https://youtu.be/5SvEt7tRstY');
+      contentTitle.textContent='Dica';
+      contentText.textContent='Utilize https://scanned.page/p/';
+      contentControls.innerHTML='';
+      const ok=document.createElement('button'); ok.className='btn'; ok.innerText='Ok'; ok.onclick=()=>returnToSelection();
+      contentControls.appendChild(ok);
+      contentControls.appendChild(backButton());
+    } else inpt.value='';
+  };
+  contentControls.appendChild(send);
+  contentControls.appendChild(backButton());
+}
+
+/* S flow (multi-step) */
+function startS(){
+  current='S_flow';
+  stepS1();
+}
+function stepS1(){
+  contentArea.style.display='block';
+  contentTitle.textContent='Por favor insira o nome do Instituto';
+  contentText.textContent='';
+  contentControls.innerHTML='';
+  const inpt=document.createElement('input'); inpt.className='input';
+  contentControls.appendChild(inpt);
+  const send=document.createElement('button'); send.className='btn'; send.innerText='Enviar';
+  send.onclick=()=>{
+    if(norm(inpt.value)==='lotus'){
+      stepS2();
+    } else inpt.value='';
+  };
+  contentControls.appendChild(send);
+  contentControls.appendChild(backButton());
+}
+function stepS2(){
+  contentTitle.textContent='Quem é o demônio';
+  contentText.textContent='';
+  contentControls.innerHTML='';
+  const inpt=document.createElement('input'); inpt.className='input';
+  contentControls.appendChild(inpt);
+  const send=document.createElement('button'); send.className='btn'; send.innerText='Enviar';
+  send.onclick=()=>{
+    if(norm(inpt.value)==='anthony lily'){
+      stepS3();
+    } else inpt.value='';
+  };
+  contentControls.appendChild(send);
+  contentControls.appendChild(backButton());
+}
+function stepS3(){
+  contentTitle.textContent='Quem é o Operário?';
+  contentText.textContent='';
+  contentControls.innerHTML='';
+  const inpt=document.createElement('input'); inpt.className='input';
+  contentControls.appendChild(inpt);
+  const send=document.createElement('button'); send.className='btn'; send.innerText='Enviar';
+  send.onclick=()=>{
+    if(norm(inpt.value)==='mary-52'){
+      stepS4();
+    } else inpt.value='';
+  };
+  contentControls.appendChild(send);
+  contentControls.appendChild(backButton());
+}
+function stepS4(){
+  contentTitle.textContent='Ótimo, já deve estar a par de tudo. Me deixe perguntar mais uma coisa: Você mentiu para mim? Ensira seu nome completo verdadeiro.';
+  contentText.textContent='';
+  contentControls.innerHTML='';
+  const inpt=document.createElement('input'); inpt.className='input';
+  contentControls.appendChild(inpt);
+  const send=document.createElement('button'); send.className='btn'; send.innerText='Enviar';
+  send.onclick=()=>{
+    const v = (inpt.value||'').trim();
+    if(!v){ inpt.focus(); return; }
+    if(norm(v)==='demetrius oscar alho'){
+      contentTitle.textContent='Oh, você por aqui! Seja bem-vindo, senhor Antimatéria. Soletre claramente seu primeiro nome. Ele está fragmentado por todos os lugares.';
+      contentControls.innerHTML='';
+      const in2=document.createElement('input'); in2.className='input';
+      contentControls.appendChild(in2);
+      const s2=document.createElement('button'); s2.className='btn'; s2.innerText='Enviar';
+      s2.onclick=()=>{ if(norm(in2.value)==='demetrius'){ finishS(); } else in2.value=''; };
+      contentControls.appendChild(s2);
+      contentControls.appendChild(backButton());
+    } else {
+      contentTitle.textContent='Soletre o nome da Matéria. Ele está fragmentado por todos os lugares.';
+      contentControls.innerHTML='';
+      const in2=document.createElement('input'); in2.className='input';
+      contentControls.appendChild(in2);
+      const s2=document.createElement('button'); s2.className='btn'; s2.innerText='Enviar';
+      s2.onclick=()=>{ if(norm(in2.value)==='demetrius'){ finishS(); } else in2.value=''; };
+      contentControls.appendChild(s2);
+      contentControls.appendChild(backButton());
+    }
+  };
+  contentControls.appendChild(send);
+  contentControls.appendChild(backButton());
+}
+function finishS(){
+  addMedia('S1','https://drive.google.com/file/d/1Qonq0mIODoo11H-FC9KK8o-V2kfbq986/view?usp=sharing');
+  contentArea.style.display='none';
+  finalArea.style.display='block';
+  finalLink.href='https://drive.google.com/file/d/1Qonq0mIODoo11H-FC9KK8o-V2kfbq986/view?usp=sharing';
+}
+
+/* utility to add media (label like A1, etc). Shows badge '!' until modal opened where badge is cleared */
+function addMedia(key,url){
+  if(links.find(l=>l.key===key)) return;
+  links.push({key,label:key,url});
+  newMedia=true; updateBadge();
+}
+function updateBadge(){ if(newMedia) { midiabtn.style.display='inline-block'; newBadge.style.display='inline-block'; } else { if(links.length) midiabtn.style.display='inline-block'; newBadge.style.display='none'; } }
+
+/* return to category selection */
+function returnToSelection(){
+  contentArea.style.display='none';
+  selectArea.style.display='block';
+  returnSelection.style.display='none';
+  formArea.style.display='none';
+  msg.style.display='none';
+  $('enigmaHint').style.display='none';
+}
+
+/* back button generator */
+function backButton(){
+  const b=document.createElement('button'); b.className='ghost'; b.innerText='Voltar'; b.onclick=returnToSelection; return b;
+}
+
+/* modal open/close */
+midiabtn.onclick = ()=> {
+  renderModal();
+  modalBg.style.display='flex';
+  newMedia=false; updateBadge();
+};
+closeModal.onclick = ()=> { modalBg.style.display='none'; } ;
+modalBg.onclick = (e)=> { if(e.target===modalBg) modalBg.style.display='none'; } ;
+
+/* render modal list of media */
+function renderModal(){
+  mediaList.innerHTML='';
+  links.forEach(l=>{
+    const a=document.createElement('a'); a.className='media-link'; a.href=l.url; a.target='_blank'; a.innerText=l.label;
+    mediaList.appendChild(a);
+  });
+}
+
+/* return to selection button event */
+returnSelection.onclick = ()=> returnToSelection();
+
+/* initialization and helpers */
+function init(){
+  enigmaArea.style.display='block';
+  formArea.style.display='none';
+  selectArea.style.display='none';
+  contentArea.style.display='none';
+  finalArea.style.display='none';
+  midiabtn.style.display='none';
+  newMedia=false;
+  updateBadge();
+  // ensure top title shows the requested first moment message
+  $('title').textContent = 'Selecione a Matéria';
+  $('enigmaTitle').textContent = 'Selecione a Matéria';
+}
+</script>
+</body>
+</html>
